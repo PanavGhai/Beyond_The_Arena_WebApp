@@ -64,7 +64,7 @@
                             aria-label="{{ cell.coordinate }}: {{ cell.terrain_name }}, {{ cell.region_name }}{% if cell.special %}, {{ cell.special.name }}{% endif %}"
                             title="{{ cell.coordinate }} · {{ cell.terrain_name }} · {{ cell.region_name }}">
                         {% for overlay in cell.overlays %}
-                        <span class="map-overlay-layer" aria-hidden="true" style="{% if overlay.color %}--overlay-color: {{ overlay.color }};{% endif %}{% if overlay.image_url %}background-image:url('{{ overlay.image_url }}');{% endif %}"></span>
+                        <span class="map-overlay-layer" aria-hidden="true" style="z-index: {{ overlay.z_index|default(1) }};transform:rotate({{ overlay.rotation|default(0) }}deg);{% if overlay.color %}--overlay-color: {{ overlay.color }};{% endif %}{% if overlay.image_url %}background-image:url('{{ overlay.image_url }}');{% endif %}"></span>
                         {% endfor %}
                         {% for object in cell.objects %}
                         <span class="map-object" data-object-id="{{ object.id }}" title="{{ object.name }}" aria-hidden="true"

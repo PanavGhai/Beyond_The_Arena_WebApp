@@ -1,0 +1,17 @@
+object.type,"disaster"
+object.id,"definition.disaster.animal_stampede"
+object.version,"1"
+
+disaster.name,"Animal Stampede"
+disaster.description,"A herd surges across a line of terrain, leaving a brief trail of disturbance."
+disaster.enabled,"true"
+disaster.area_pattern,"definition.area_pattern.horizontal_line"
+disaster.origin.terrain_type,"ground"
+
+disaster.effect.001.type,"tile_overlay"
+disaster.effect.001.overlay,"definition.map.overlay.stampede_traces"
+disaster.effect.001.duration_turns,"1"
+disaster.effect.001.stack_policy,"refresh"
+disaster.effect.002.type,"occupant_damage"
+disaster.effect.002.amount,"20"
+disaster.effect.002.damage_type,"bashing"

@@ -26,7 +26,7 @@
               data-preview-url="{{ url_for('main.game_map_preview', game_id=game.id) }}"
               data-lock-url="{{ url_for('main.game_map_lock', game_id=game.id) }}"
               data-initially-locked="{{ 'true' if game.map_locked else 'false' }}"
-              data-initially-saved="{{ 'true' if game.status == 'setup_complete' else 'false' }}">
+              data-initially-saved="{{ 'true' if game.sector_count else 'false' }}">
             <section class="setup-map" aria-labelledby="mapSetupHeading">
                 <h2 id="mapSetupHeading" class="visually-hidden">Arena preview</h2>
                 <div class="map-controls">
@@ -71,6 +71,12 @@
                         <section class="game-activity-box" aria-label="Game activity">
                             <h4>GAME ACTIVITY</h4>
                             <div id="gameActivityList" aria-live="polite"><p class="activity-empty">No activity yet.</p></div>
+                            <section id="setupQueue" class="setup-queue" {% if not setup_phases[-1].confirmed %}hidden{% endif %}>
+                                <h4>NEXT TURN LINEUP</h4>
+                                <p>{{ turn_order|join(' → ')|title }}</p>
+                                <small>Wildlife receives one action and one bonus action.</small>
+                                {% for placeholder in range(late_arrival_count) %}<p class="late-arrival-placeholder">Future NPC arrival · pending</p>{% endfor %}
+                            </section>
                         </section>
                     </aside>
                 </div>
@@ -81,7 +87,7 @@
             <p class="notice error-notice setup-notice">There are no available Tributes yet. Create Tributes in the Compendium, then return here.</p>
             {% endif %}
 
-            <div id="sectorEditor" {% if game.status == 'setup_complete' %}hidden{% endif %}>
+            <div id="sectorEditor" {% if game.sector_count %}hidden{% endif %}>
             <div class="sector-controls">
                 <label for="sectorCount">Number of Sectors <span>({{ limits.sector_minimum }}–{{ limits.sector_maximum }})</span></label>
                 <div class="sector-count-control">
@@ -125,12 +131,56 @@
             </div>
             </div>
 
-            <section id="sectorSummary" class="sector-summary" {% if game.status != 'setup_complete' %}hidden{% endif %} aria-live="polite">
+            <section id="sectorSummary" class="sector-summary" {% if not game.sector_count %}hidden{% endif %} aria-live="polite">
                 <header class="sector-summary-heading">
                     <h2>Sectors</h2>
                     <button id="editSectors" class="secondary-button" type="button">Edit</button>
                 </header>
                 <div id="sectorSummaryCards" class="sector-roster sector-summary-cards"></div>
+            </section>
+
+            <section id="setupPhases" class="setup-phases" data-game-id="{{ game.id }}" data-has-sectors="{{ 'true' if game.sector_count else 'false' }}" aria-label="Game setup phases">
+                <h2>Continue Setup</h2>
+                <p class="phase-intro">Roll each stage, review it, then confirm to continue. Rerolling a confirmed stage clears later stages.</p>
+                {% for phase in setup_phases %}
+                <article class="phase-card{% if not phase.unlocked %} is-locked{% endif %}" data-phase-card data-phase="{{ phase.id }}"
+                         data-unlocked="{{ 'true' if phase.unlocked else 'false' }}"
+                         data-confirmed="{{ 'true' if phase.confirmed else 'false' }}"
+                         data-roll-url="{{ url_for('main.roll_setup_phase', game_id=game.id, phase=phase.id) }}"
+                         data-confirm-url="{{ url_for('main.confirm_setup_phase', game_id=game.id, phase=phase.id) }}"
+                         data-reset-url="{{ url_for('main.reset_setup_phase', game_id=game.id, phase=phase.id) }}">
+                    <header><div><p class="eyebrow">PHASE {{ phase.id }}</p><h3>{{ phase.title }}</h3></div>
+                        <span class="phase-state" data-phase-state>{% if phase.confirmed %}Confirmed{% elif phase.unlocked %}Ready{% else %}Locked{% endif %}</span></header>
+                    {% if phase.id == 4 and has_mentors %}
+                    <label class="phase-option"><input type="checkbox" name="repeatMentors" {% if phase.repeat_mentors %}checked{% endif %}> Allow the same mentor in multiple Sectors</label>
+                    {% elif phase.id == 4 %}
+                    <p class="phase-note">No mentors are in the Compendium yet. You can continue without assigning them.</p>
+                    {% endif %}
+                    <p class="phase-message" data-phase-message>{{ phase.message }}</p>
+                    <div class="phase-results" data-phase-results>
+                        {% set phase_entries = phase.preview if phase.preview else phase.results %}
+                        {% for entry in phase_entries %}
+                        <div class="phase-result" data-result-kind="{{ entry.kind }}" data-coordinate="{{ entry.coordinate }}">
+                            <b>{{ entry.name }}</b><span>{{ entry.detail }}{% if entry.coordinate %} · {{ entry.coordinate }}{% endif %}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="phase-actions">
+                        <button class="secondary-button phase-roll" type="button" {% if not phase.unlocked %}disabled{% endif %}>{% if phase.confirmed or phase.preview %}Reroll{% else %}Roll{% endif %}</button>
+                        <button class="primary-button phase-confirm" type="button" {% if not phase.unlocked or not phase.preview or phase.confirmed %}disabled{% endif %}>Confirm</button>
+                    </div>
+                </article>
+                {% endfor %}
+                <section id="preGameLineup" class="pre-game-lineup" {% if not setup_phases or not setup_phases[-1].confirmed %}hidden{% endif %}>
+                    <p class="eyebrow">PRE-GAME</p><h3>Next Turn Lineup</h3>
+                    <div class="lineup-grid">
+                        <div><b>Sponsors</b><span>First to act</span></div>
+                        <div><b>Tributes</b><span>In initiative order</span></div>
+                        <div><b>Wildlife</b><span>One action and one bonus action</span></div>
+                        <div><b>NPCs</b><span>After wildlife · later arrivals stay queued</span></div>
+                    </div>
+                    <button id="startGame" class="primary-button" type="button" disabled data-start-url="{{ url_for('main.start_game', game_id=game.id) }}">Start Game</button>
+                </section>
             </section>
         </form>
     </main>

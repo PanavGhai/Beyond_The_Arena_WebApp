@@ -1,0 +1,6 @@
+"object.type","setup_phase"
+"object.id","definition.setup.phase.wildlife_npcs"
+"object.version","1"
+"phase.number","2"
+"phase.name","Wildlife and NPCs"
+"phase.description","Place map-suited wildlife groups and other NPCs near the arena corners."

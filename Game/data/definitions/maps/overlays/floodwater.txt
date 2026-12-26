@@ -1,0 +1,8 @@
+object.type,"map_overlay"
+object.id,"definition.map.overlay.floodwater"
+object.version,"1"
+
+overlay.name,"Floodwater"
+overlay.color,"rgba(35, 145, 210, 0.42)"
+overlay.z_index,"20"
+overlay.image,"overlays/floodwater.svg"

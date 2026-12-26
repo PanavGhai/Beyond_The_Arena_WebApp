@@ -1,0 +1,7 @@
+object.type,"configuration"
+object.id,"config.disasters"
+object.version,"1"
+
+disasters.default_occurrence_chance,"0.05"
+disasters.pattern_max_radius,"100"
+disasters.pattern_max_cluster_size,"10000"

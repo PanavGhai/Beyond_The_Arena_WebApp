@@ -17,7 +17,9 @@ class ArenaRenderer:
         self.registries = RegistryManager(self.project_root)
         self.asset_url = asset_url or (lambda name: "/" + name.lstrip("/"))
         self.tile_catalog = {}
+        self.overlay_catalog = {}
         self._load_tiles()
+        self._load_overlays()
 
     @staticmethod
     def _enabled(value, default=True):
@@ -56,6 +58,36 @@ class ArenaRenderer:
                 "movement_difficulty": int(document.get("tile.movement_difficulty", "0")),
                 "image_url": image_url,
                 "overlays": overlays,
+                "salvage_items": [
+                    entry.tag.removeprefix("tile.salvage.item.")
+                    for entry in document.entries
+                    if entry.tag.startswith("tile.salvage.item.")
+                    and entry.value.strip().lower() in {"true", "1", "yes"}
+                ],
+            }
+
+    def _load_overlays(self):
+        for overlay_id, definition_id in self.registries.get_registered_entries("overlays").items():
+            document = self.registries.resolve_definition(definition_id)
+            if document is None or document.get("object.type") != "map_overlay":
+                continue
+            image_url = None
+            image = document.get("overlay.image", "")
+            image_path = Path(image.replace("\\", "/")) if image else None
+            if image_path and not image_path.is_absolute() and ".." not in image_path.parts:
+                image_file = self.project_root / "data" / "assets" / image_path
+                if image_file.is_file():
+                    image_url = self.asset_url(image_path.as_posix())
+            self.overlay_catalog[overlay_id] = {
+                "id": overlay_id,
+                "name": document.get("overlay.name", self._nice_name(overlay_id)),
+                "color": document.get("overlay.color", "transparent"),
+                "z_index": int(document.get("overlay.z_index", "1")),
+                "image_url": image_url,
+                "auto_place_mode": document.get("overlay.auto_place.mode", ""),
+                "auto_place_border_type": document.get("overlay.auto_place.border_type", ""),
+                "auto_place_tile_id": self._tile_id(document.get("overlay.auto_place.tile", "")),
+                "auto_place_distance": int(document.get("overlay.auto_place.distance", "1")),
             }
 
     def list_arenas(self):
@@ -175,7 +207,7 @@ class ArenaRenderer:
             for cell in unassigned:
                 assigned[cell] = last_tile_id
         return assigned
-    def render_map(self, map_id, seed_override=None):
+    def render_map(self, map_id, seed_override=None, runtime_overlays=None):
         map_entry = self.registries.get_definition("arenas", map_id)
         if map_entry is None or map_entry.get("object.type") != "map_arena":
             raise KeyError(map_id)
@@ -266,6 +298,10 @@ class ArenaRenderer:
 
         display_rows = rows + border_width * 2
         display_columns = columns + border_width * 2
+        first_map_row = border_width + 1
+        last_map_row = border_width + rows
+        first_map_column = border_width + 1
+        last_map_column = border_width + columns
         grid = []
         for grid_row in range(1, display_rows + 1):
             row_cells = []
@@ -305,6 +341,17 @@ class ArenaRenderer:
                     coordinate = f"Perimeter ({grid_row}, {grid_column})"
                     region_id, region_name = border_region["id"], border_region["name"]
 
+                cell_overlays = self._runtime_overlay_views(
+                    runtime_overlays.get((row, column), ()) if runtime_overlays and playable else ()
+                )
+                if not playable:
+                    cell_overlays.extend(self._automatic_overlay_views(
+                        grid_row, grid_column, first_map_row, last_map_row,
+                        first_map_column, last_map_column, border_width,
+                        border_region["type"], border_tile_id,
+                    ))
+                cell_overlays.sort(key=lambda item: (item["z_index"], item["id"]))
+
                 row_cells.append({
                     "row": row if playable else "",
                     "column": column if playable else "",
@@ -318,13 +365,17 @@ class ArenaRenderer:
                     "terrain_color": terrain_tile["color"],
                     "elevation": terrain_tile["elevation"],
                     "movement_difficulty": terrain_tile["movement_difficulty"],
+                    "salvage_items": list(dict.fromkeys(terrain_tile.get("salvage_items", []) + display_tile.get("salvage_items", []))),
                     "terrain_image_url": terrain_tile["image_url"],
                     "biome_name": self.tile_catalog[biome_id]["name"],
                     "objects": objects,
-                    "overlays": [],
-                    "conditions": [],
+                    "overlays": cell_overlays,
+                    "conditions": self._runtime_condition_views(
+                        runtime_overlays.get((row, column), ()) if runtime_overlays and playable else ()
+                    ),
                     "region_id": region_id,
                     "region_name": region_name,
+                    "region_type": region_by_cell.get((row, column), {}).get("type", "") if playable else "",
                     "location_name": location_name,
                     "special": special,
                 })
@@ -346,3 +397,50 @@ class ArenaRenderer:
             "regions": regions,
             "special_locations": list(locations.values()),
         }
+
+    def _runtime_overlay_views(self, overlays):
+        rendered = []
+        for item in overlays:
+            overlay_id = item.overlay_id if hasattr(item, "overlay_id") else item.get("overlay_id", item.get("id", ""))
+            view = self.overlay_catalog.get(overlay_id.rsplit(".", 1)[-1])
+            if view:
+                rendered.append(dict(view))
+        return sorted(rendered, key=lambda item: (item["z_index"], item["id"]))
+
+    def _automatic_overlay_views(self, grid_row, grid_column, first_row, last_row,
+                                 first_column, last_column, border_width,
+                                 border_type, border_tile_id):
+        """Place configured overlays around the generated map, independent of its size."""
+        if not border_width:
+            return []
+        row_distance = max(first_row - grid_row, 0, grid_row - last_row)
+        column_distance = max(first_column - grid_column, 0, grid_column - last_column)
+        distance = max(row_distance, column_distance)
+        if distance < 1 or (row_distance > 0 and column_distance > 0):
+            return []
+        if row_distance:
+            rotation = 0 if grid_row < first_row else 180
+        else:
+            rotation = -90 if grid_column < first_column else 90
+        rendered = []
+        for overlay in self.overlay_catalog.values():
+            if overlay["auto_place_mode"] != "map_border_ring":
+                continue
+            if overlay["auto_place_border_type"] and overlay["auto_place_border_type"] != border_type:
+                continue
+            if overlay["auto_place_tile_id"] and overlay["auto_place_tile_id"] != border_tile_id:
+                continue
+            if distance != overlay["auto_place_distance"]:
+                continue
+            rendered.append({key: value for key, value in overlay.items()
+                             if not key.startswith("auto_place_")} | {"rotation": rotation})
+        return rendered
+
+    def _runtime_condition_views(self, overlays):
+        return [
+            {"id": item.overlay_id,
+             "name": self.overlay_catalog[item.overlay_id.rsplit(".", 1)[-1]]["name"]}
+            for item in overlays
+            if hasattr(item, "overlay_id")
+            and item.overlay_id.rsplit(".", 1)[-1] in self.overlay_catalog
+        ]

@@ -1,0 +1,12 @@
+object.type,"registry"
+object.id,"registry.area_patterns"
+object.version,"1"
+
+area_pattern.circle,"definition.area_pattern.circle"
+area_pattern.square,"definition.area_pattern.square"
+area_pattern.diamond,"definition.area_pattern.diamond"
+area_pattern.horizontal_line,"definition.area_pattern.horizontal_line"
+area_pattern.vertical_line,"definition.area_pattern.vertical_line"
+area_pattern.cross,"definition.area_pattern.cross"
+area_pattern.random_cluster,"definition.area_pattern.random_cluster"
+area_pattern.custom_burst,"definition.area_pattern.custom_burst"

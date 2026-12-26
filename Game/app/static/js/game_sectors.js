@@ -365,6 +365,9 @@ document.addEventListener("DOMContentLoaded", () => {
             });
             const result = await response.json();
             if (!response.ok || !result.saved) throw new Error(result.error || "Could not save Sectors.");
+            const phaseRoot = document.getElementById("setupPhases");
+            if (phaseRoot) phaseRoot.dataset.hasSectors = "true";
+            document.dispatchEvent(new Event("sectors:saved"));
             showSavedSummary(result.sectors);
             addGameActivity(`Saved ${result.sectors.length} ${sectorLabel}${result.sectors.length === 1 ? "" : "s"}`);
             showToast(result.message || "Sectors saved.");
@@ -393,4 +396,175 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     updateState();
     if (form.dataset.initiallySaved === "true") showSavedSummary(rosterSummaryData());
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+    const phaseRoot = document.getElementById("setupPhases");
+    const cards = [...document.querySelectorAll("[data-phase-card]")];
+    const lineup = document.getElementById("preGameLineup");
+    const setupQueue = document.getElementById("setupQueue");
+    const toast = document.getElementById("saveToast");
+    const showToast = message => {
+        if (!toast) return;
+        toast.textContent = message;
+        toast.classList.remove("is-error");
+        toast.hidden = false;
+        window.clearTimeout(window.setupPhaseToastTimer);
+        window.setupPhaseToastTimer = window.setTimeout(() => { toast.hidden = true; }, 2600);
+    };
+    const setPhaseLocks = () => {
+        let previousDone = phaseRoot?.dataset.hasSectors === "true";
+        cards.forEach(card => {
+            const confirmed = card.dataset.confirmed === "true";
+            card.dataset.unlocked = String(previousDone);
+            card.classList.toggle("is-locked", !previousDone);
+            card.querySelector(".phase-roll").disabled = !previousDone;
+            card.querySelector(".phase-confirm").disabled = !previousDone || !card.querySelector(".phase-results").children.length || confirmed;
+            card.querySelector("[data-phase-state]").textContent = confirmed ? "Confirmed" : previousDone ? "Ready" : "Locked";
+            previousDone = previousDone && confirmed;
+        });
+        const allDone = cards.length > 0 && cards.every(card => card.dataset.confirmed === "true");
+        if (lineup) lineup.hidden = !allDone;
+        if (setupQueue) setupQueue.hidden = !allDone;
+        const startButton = document.getElementById("startGame");
+        if (startButton) startButton.disabled = !allDone;
+    };
+    document.addEventListener("sectors:saved", setPhaseLocks);
+    const applyProgress = phases => {
+        (phases || []).forEach(phase => {
+            const card = cards.find(item => item.dataset.phase === String(phase.id));
+            if (!card) return;
+            const entries = phase.preview?.length ? phase.preview : phase.results || [];
+            renderEntries(card.querySelector("[data-phase-results]"), entries);
+            card.querySelector("[data-phase-message]").textContent = phase.message || "";
+            const repeatMentors = card.querySelector('input[name="repeatMentors"]');
+            if (repeatMentors) repeatMentors.checked = Boolean(phase.repeat_mentors);
+            card.dataset.confirmed = String(phase.confirmed);
+            card.dataset.unlocked = String(phase.unlocked);
+            card.querySelector(".phase-roll").textContent = phase.preview?.length || phase.confirmed ? "Reroll" : "Roll";
+        });
+        setPhaseLocks();
+        addMapMarkers();
+    };
+    const renderEntries = (container, entries) => {
+        container.replaceChildren();
+        entries.forEach(entry => {
+            const row = document.createElement("div");
+            row.className = "phase-result";
+            row.dataset.resultKind = entry.kind || "";
+            row.dataset.coordinate = entry.coordinate || "";
+            const name = document.createElement("b");
+            name.textContent = entry.name || "";
+            const detail = document.createElement("span");
+            detail.textContent = `${entry.detail || ""}${entry.coordinate ? ` · ${entry.coordinate}` : ""}`;
+            row.append(name, detail);
+            container.appendChild(row);
+        });
+    };
+    const addMapMarkers = () => {
+        document.querySelectorAll(".setup-map-cell .setup-marker").forEach(marker => marker.remove());
+        [2, 3].forEach(phaseNumber => {
+            const phaseCard = cards.find(card => card.dataset.phase === String(phaseNumber));
+            if (!phaseCard || phaseCard.dataset.confirmed !== "true") return;
+            phaseCard.querySelectorAll(".phase-result[data-coordinate]").forEach(result => {
+                const coordinate = result.dataset.coordinate;
+                if (!coordinate) return;
+                const cell = [...document.querySelectorAll(".setup-map-cell")].find(item => item.dataset.coordinate === coordinate);
+                if (!cell) return;
+                if (result.dataset.resultKind === "loot") {
+                    const existingLoot = cell.querySelector(".setup-marker.marker-loot");
+                    if (existingLoot) {
+                        const count = Number(existingLoot.dataset.count || 1) + 1;
+                        existingLoot.dataset.count = String(count);
+                        existingLoot.textContent = `L${count}`;
+                        existingLoot.title += `, ${result.querySelector("b")?.textContent || "Item"}`;
+                        return;
+                    }
+                }
+                const marker = document.createElement("span");
+                marker.className = `setup-marker marker-${result.dataset.resultKind || "npc"}`;
+                marker.textContent = result.dataset.resultKind === "wildlife" ? "W" : result.dataset.resultKind === "loot" ? "L" : "N";
+                if (result.dataset.resultKind === "loot") marker.dataset.count = "1";
+                marker.title = result.querySelector("b")?.textContent || "Spawn";
+                cell.appendChild(marker);
+            });
+        });
+    };
+    const request = async (url, options = {}) => {
+        const response = await fetch(url, options);
+        let data;
+        try {
+            data = await response.json();
+        } catch {
+            throw new Error(`The server returned an invalid response (HTTP ${response.status}).`);
+        }
+        if (!response.ok) throw new Error(data.error || "The setup phase could not be saved.");
+        return data;
+    };
+    cards.forEach(card => {
+        const rollButton = card.querySelector(".phase-roll");
+        const confirmButton = card.querySelector(".phase-confirm");
+        const results = card.querySelector("[data-phase-results]");
+        const message = card.querySelector("[data-phase-message]");
+        rollButton.addEventListener("click", async () => {
+            rollButton.disabled = true;
+            try {
+                const repeat = card.querySelector('input[name="repeatMentors"]')?.checked || false;
+                const data = await request(card.dataset.rollUrl, {
+                    method: "POST", headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ repeatMentors: String(repeat) }),
+                });
+                renderEntries(results, data.entries || []);
+                message.textContent = data.message || "Roll complete. Review and confirm.";
+                rollButton.textContent = "Reroll";
+                if (data.phases) applyProgress(data.phases);
+                else setPhaseLocks();
+                showToast(`${data.title} rolled.`);
+            } catch (error) {
+                message.textContent = error.message;
+                showToast(error.message);
+            } finally {
+                setPhaseLocks();
+            }
+        });
+        confirmButton.addEventListener("click", async () => {
+            confirmButton.disabled = true;
+            try {
+                const data = await request(card.dataset.confirmUrl, { method: "POST" });
+                message.textContent = data.message || "Confirmed.";
+                showToast(data.message || "Phase confirmed.");
+                applyProgress(data.phases);
+            } catch (error) {
+                message.textContent = error.message;
+                showToast(error.message);
+            } finally {
+                setPhaseLocks();
+            }
+        });
+    });
+    applyProgress(cards.map(card => ({
+        id: card.dataset.phase,
+        unlocked: card.dataset.unlocked === "true",
+        confirmed: card.dataset.confirmed === "true",
+        preview: [...card.querySelectorAll(".phase-result")].map(row => ({
+            name: row.querySelector("b")?.textContent || "",
+            detail: row.querySelector("span")?.textContent || "",
+            kind: row.dataset.resultKind,
+            coordinate: row.dataset.coordinate,
+        })),
+        results: [], message: card.querySelector("[data-phase-message]").textContent,
+    })));
+    document.getElementById("startGame")?.addEventListener("click", async event => {
+        const button = event.currentTarget;
+        button.disabled = true;
+        try {
+            const data = await request(button.dataset.startUrl, { method: "POST" });
+            window.location.assign(data.url);
+        } catch (error) {
+            showToast(error.message);
+            button.disabled = false;
+        }
+    });
+    setPhaseLocks();
+    addMapMarkers();
 });

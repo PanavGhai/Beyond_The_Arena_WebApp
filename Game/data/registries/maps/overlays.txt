@@ -1,0 +1,9 @@
+object.type,"registry"
+object.id,"registry.maps.overlays"
+object.version,"1"
+
+map.overlay.fire,"definition.map.overlay.fire"
+map.overlay.floodwater,"definition.map.overlay.floodwater"
+map.overlay.poisonous_gas,"definition.map.overlay.poisonous_gas"
+map.overlay.stampede_traces,"definition.map.overlay.stampede_traces"
+map.overlay.beach,"definition.map.overlay.beach"

@@ -1,0 +1,6 @@
+"object.type","setup_phase"
+"object.id","definition.setup.phase.mentors"
+"object.version","1"
+"phase.number","4"
+"phase.name","Mentors"
+"phase.description","Assign mentors to Sectors and apply their best-attribute bonus."

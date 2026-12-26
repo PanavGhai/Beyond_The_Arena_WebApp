@@ -30,3 +30,17 @@ arena.location,"definition.map.location.desert_arena_15x15.buried_bazaar"
 arena.location,"definition.map.location.desert_arena_15x15.collapsed_cistern"
 arena.location,"definition.map.location.desert_arena_15x15.canyon_arch"
 arena.location,"definition.map.location.desert_arena_15x15.dune_shrine"
+
+# Map-local disaster occurrence chance is checked once per simulation turn.
+arena.disaster.chance,"0.05"
+# Only listed disasters enter this arena's relative-weight selection pool.
+arena.disaster,"definition.disaster.wildfire"
+arena.disaster.wildfire.weight,"2"
+arena.disaster,"definition.disaster.flood"
+arena.disaster.flood.weight,"1"
+arena.disaster,"definition.disaster.poisonous_gas"
+arena.disaster.poisonous_gas.weight,"3"
+arena.disaster,"definition.disaster.animal_stampede"
+arena.disaster.animal_stampede.weight,"2"
+"arena.setup.wildlife_pool","definition.setup.pool.wildlife.hot"
+"arena.setup.loot_pool","definition.setup.pool.loot.hot"

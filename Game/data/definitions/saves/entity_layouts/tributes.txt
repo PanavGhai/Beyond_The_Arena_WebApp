@@ -30,3 +30,6 @@
 "save.layout.file.008.path","statuses.txt"
 "save.layout.file.008.kind","empty"
 "save.layout.file.008.group_name","statuses"
+"save.layout.file.009.path","map_knowledge.txt"
+"save.layout.file.009.kind","map_knowledge"
+"save.layout.file.009.group_name","map_knowledge"

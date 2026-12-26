@@ -1,0 +1,13 @@
+object.type,"area_pattern"
+object.id,"definition.area_pattern.custom_burst"
+object.version,"1"
+
+area_pattern.name,"Custom Burst"
+area_pattern.shape,"custom_offsets"
+area_pattern.offset,"0,0"
+area_pattern.offset,"-1,0"
+area_pattern.offset,"1,0"
+area_pattern.offset,"0,-1"
+area_pattern.offset,"0,1"
+area_pattern.offset,"-2,1"
+area_pattern.offset,"2,-1"

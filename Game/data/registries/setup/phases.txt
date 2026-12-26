@@ -1,0 +1,8 @@
+"object.type","registry"
+"object.id","registry.setup.phases"
+"object.version","1"
+"setup_phase.phase_02","definition.setup.phase.wildlife_npcs"
+"setup_phase.phase_03","definition.setup.phase.loot"
+"setup_phase.phase_04","definition.setup.phase.mentors"
+"setup_phase.phase_05","definition.setup.phase.sponsors"
+"setup_phase.phase_06","definition.setup.phase.traits"

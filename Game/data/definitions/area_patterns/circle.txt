@@ -1,0 +1,7 @@
+object.type,"area_pattern"
+object.id,"definition.area_pattern.circle"
+object.version,"1"
+
+area_pattern.name,"Circle"
+area_pattern.shape,"circle"
+area_pattern.radius,"2"

@@ -1,0 +1,7 @@
+object.type,"area_pattern"
+object.id,"definition.area_pattern.square"
+object.version,"1"
+
+area_pattern.name,"Square"
+area_pattern.shape,"square"
+area_pattern.radius,"2"

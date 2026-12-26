@@ -1,0 +1,7 @@
+object.type,"area_pattern"
+object.id,"definition.area_pattern.diamond"
+object.version,"1"
+
+area_pattern.name,"Diamond"
+area_pattern.shape,"diamond"
+area_pattern.radius,"3"

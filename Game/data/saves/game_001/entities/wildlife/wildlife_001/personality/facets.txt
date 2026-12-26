@@ -1,0 +1,6 @@
+"object.type","saved_entity_data"
+"object.id","save.game_001.entity.game_001.wildlife.001.personality.facets"
+"object.version","1"
+"save.entity.source_id","entity.game_001.wildlife.001"
+"save.entity.role","wildlife"
+"save.entity.data_group","personality.facets"

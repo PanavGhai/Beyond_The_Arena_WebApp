@@ -1,0 +1,8 @@
+object.type,"map_overlay"
+object.id,"definition.map.overlay.poisonous_gas"
+object.version,"1"
+
+overlay.name,"Poisonous Gas"
+overlay.color,"rgba(126, 190, 74, 0.45)"
+overlay.z_index,"40"
+overlay.image,"overlays/poisonous_gas.svg"

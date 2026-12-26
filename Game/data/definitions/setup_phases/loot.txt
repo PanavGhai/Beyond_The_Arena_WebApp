@@ -1,0 +1,6 @@
+"object.type","setup_phase"
+"object.id","definition.setup.phase.loot"
+"object.version","1"
+"phase.number","3"
+"phase.name","Loot"
+"phase.description","Place most supplies at locations and scatter the remaining items across the map."

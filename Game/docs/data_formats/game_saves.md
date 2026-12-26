@@ -1,6 +1,6 @@
 # Game saves and setup workflow
 
-This guide covers the Play screen, map selection, Sectors, and per-save entity files in `Beyond_The_Arena/Game`. Save data is written as quoted tag-value `.txt` files and read with the existing tag parser. The browser uses ordinary controls; players never need to type tag syntax. The server translates form fields into tags when saving and parses tags back into the controls when reopening a save.
+This guide covers the Play screen, map selection, Sectors, setup Phases 2-6, and per-save entity files in `Beyond_The_Arena/Game`. Save data is written as quoted tag-value `.txt` files and read with the existing tag parser. The browser uses ordinary controls; players never need to type tag syntax. The server translates form fields into tags when saving and parses tags back into the controls when reopening a save.
 
 ## Player workflow
 
@@ -9,7 +9,9 @@ This guide covers the Play screen, map selection, Sectors, and per-save entity f
 3. A new save opens the combined arena and Sectors screen, initialized from `game_setup.default_arena` in `data/config/game_saves.txt`.
 4. Preview the full arena beside its tile inspector. Change the arena or numeric/text seed and refresh the preview without leaving the page. Lock the chosen arena and seed, or unlock it later to keep experimenting.
 5. Choose Sectors and assign Tributes with dropdowns and add/remove controls below the map preview.
-6. Saving Sectors completes the current setup flow. There is no start-game, NPC-roll, loot-roll, or simulation step in this flow.
+6. Lock the map and save Sectors to unlock setup Phases 2-6. Each phase has a seeded roll, a review step, and a separate confirmation.
+7. Confirm wildlife/NPC placement, loot, mentors, sponsors, and Tribute traits in order. Rerolling a phase invalidates later phases and clears their generated save-local changes.
+8. Confirming Phase 6 unlocks **Start Game**, which opens the separate `game_play.html` board with the map and next-turn lineup.
 
 The current setup role, limits, labels, defaults, and save capacity are editable in `data/config/game_saves.txt`. The default limits are 1–64 Sectors and 1–64 members per Sector. Each Tribute is unique across the save while `game_setup.members.unique_per_game` is true. The initial number of Sectors is reduced to fit the available roster and configured default member count.
 
@@ -106,3 +108,21 @@ To add a role, register it in `data/registries/entities/roles.txt`, add its layo
 `engine/saves/manager.py` handles save discovery, creation, map selection, sector validation, entity snapshots, and deletion. Writes go to a sibling temporary file and replace the previous `.txt` file atomically. The save ID must match the configured folder prefix and numeric ID pattern before a path is accessed. The save count, folder prefix, filenames, and storage directory are read from tag settings.
 
 Deleting a save removes that save folder, including its entity snapshots. No save files are created in `static/`, and the reference GameDev JSON save format is not used by this project.
+
+## Setup phases and saved results
+
+After Sectors are saved and the arena/seed is locked, the page unlocks Phases 2-6. Each phase has a seeded roll, a review step, and a separate confirmation. Rerolling an earlier phase removes its later phase results and phase-generated entity folders, clears mentor bonuses and trait effects that depend on those results, and keeps the previous roll count so the next result can differ.
+
+The phase registry is `data/registries/setup/phases.txt`; its labels and descriptions are definitions in `data/definitions/setup_phases/`. `data/config/setup_phases.txt` holds editable size limits, group counts, loot density and shares, mentor bonus, sponsor economy/action settings, trait chances, late-arrival placeholders, and turn-group order. Phase handlers are in `engine/setup_phases.py`.
+
+Each map definition references its wildlife and loot pools with `arena.setup.wildlife_pool` and `arena.setup.loot_pool`. Those pool IDs are listed in `data/registries/setup/pools.txt`; their tag-based relative weights are in `data/definitions/setup_pools/`. Forest, cold, and hot maps point to separate climate pools. Wildlife group counts are 4/8/12 and other NPC counts are 2/4/6 for small/medium/large maps. “Small” currently means up to 225 playable cells, “medium” up to 900, and larger maps are “large”.
+
+Per-save phase state is stored under `data/saves/<game_id>/phases/`. `progress.txt` holds confirmation states and roll numbers. Each phase has a pending `phase_NN_preview.txt` and, after confirmation, `phase_NN.txt`. Both use the regular quoted tag-value format. JSON is used only for the browser request/response, never as saved game data.
+
+- **Phase 2:** The saved phase file records each wildlife/NPC template, species, population, and coordinate. Confirmation creates individual `entities/wildlife/` and `entities/npcs/` folders with entity snapshots and companion skill, personality, effective-stat, trait, and status files. Non-Tribute assignments use the registered equalized profile.
+- **Phase 3:** The saved phase file records each item and its coordinate. The configured default split puts 75% of rolled items at special locations and scatters the remainder; a map's pool supplies relative item weights.
+- **Phase 4:** One mentor is selected per Sector when mentor data exists. Reuse can be enabled on the phase card. A mentor's highest attribute receives a seeded tie-break, and the +1 Tribute bonus is stored in `effective/bonuses.txt` with the computed attribute in `effective/stats.txt`. If no mentors are in the Compendium, the phase records empty assignments and can still be confirmed.
+- **Phase 5:** Sponsor count is `ceil(selected_tributes / configured_divisor)`. The current defaults are 100 starting gold and +20 gold per turn. Confirmation writes sponsor snapshots and companion files under `entities/sponsors/`. The action, charisma, richest-pool, and trolling settings are stored for a later turn resolver; sponsor actions are not run during setup.
+- **Phase 6:** Every selected Tribute receives two unique enabled traits, a 50% chance of a third, and—only after a third—a 25% chance of a fourth. Confirmation writes the trait IDs to the save-local `traits.txt` and explicitly invokes the existing trait modifier resolver.
+
+Once Phase 6 is confirmed, **Start Game** changes the save status to `in_game` and opens `app/templates/game_play.html`. That page shows the selected map, saved spawn/loot markers, sponsors, Tributes, wildlife, NPCs, and configured turn-group order. Initiative resolution and actual turn simulation remain future gameplay work; the current page is the planned pre-game/gameplay handoff screen.

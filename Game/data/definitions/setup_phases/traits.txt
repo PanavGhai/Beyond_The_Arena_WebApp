@@ -1,0 +1,6 @@
+"object.type","setup_phase"
+"object.id","definition.setup.phase.traits"
+"object.version","1"
+"phase.number","6"
+"phase.name","Traits"
+"phase.description","Roll and explicitly apply two to four traits to every Tribute."

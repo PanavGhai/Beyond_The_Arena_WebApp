@@ -12,6 +12,8 @@ class BodyPartInstance:
     destroyed: bool = False
     injuries: list[dict] = field(default_factory=list)
     instant_death_on_loss: bool = False
+    destruction_type: str = "cascade"
+    unit_max_hp: float | None = None
 
 @dataclass
 class AnatomyState:
@@ -22,16 +24,57 @@ class AnatomyState:
     dead: bool = False
     injuries: dict[str, list[dict]] = field(default_factory=dict)
     vitality_groups: tuple = ()
+    population_mode: str = "single"
+    population_max: int = 1
+    population_current: int = 1
+    base_hp_per_member: float | None = None
 
     @classmethod
-    def create(cls, species: SpeciesDefinition, loader: AnatomyLoader, base_max_hp=100.0):
+    def create(cls, species: SpeciesDefinition, loader: AnatomyLoader, base_max_hp=None, population_count=None):
+        if population_count is None:
+            population_count = species.population_default
+        if not isinstance(population_count, int) or population_count < 1:
+            raise ValueError("Population count must be a positive integer")
+        if species.population_mode == "single" and population_count != 1:
+            raise ValueError("Single-entity species must have a population count of 1")
         parts = {}
         for spec in species.parts:
             definition = loader.load_part(spec.part_type)
-            maximum = definition.base_hp * definition.hp_multiplier * spec.hp_multiplier * species.hp_multiplier
+            unit_maximum = definition.base_hp * definition.hp_multiplier * spec.hp_multiplier * species.hp_multiplier
+            maximum = unit_maximum * population_count
             parts[spec.instance_id] = BodyPartInstance(spec.instance_id, spec.part_type, spec.parent_id, maximum, maximum)
             parts[spec.instance_id].instant_death_on_loss = definition.instant_death_on_loss
-        return cls(species.id, parts, species.hp_multiplier, float(base_max_hp), vitality_groups=species.vitality_groups)
+            parts[spec.instance_id].destruction_type = spec.destruction_type or definition.destruction_type
+            parts[spec.instance_id].unit_max_hp = unit_maximum
+        if base_max_hp is None:
+            base_max_hp = species.base_hp * population_count
+        return cls(species.id, parts, species.hp_multiplier, float(base_max_hp),
+                   vitality_groups=species.vitality_groups,
+                   population_mode=species.population_mode,
+                   population_max=population_count,
+                   population_current=population_count,
+                   base_hp_per_member=float(base_max_hp) / population_count)
+
+    def remove_population(self, count=1):
+        """Remove members from an aggregate entity; zero members destroys it."""
+        if not isinstance(count, int) or count < 1:
+            raise ValueError("Population loss must be a positive integer")
+        if self.population_mode == "single":
+            raise ValueError("Population can only be removed from aggregate or swarm entities")
+        removed = min(count, self.population_current)
+        self.population_current -= removed
+        if self.base_hp_per_member is not None:
+            self.base_max_hp = self.base_hp_per_member * self.population_current
+        for part in self.parts.values():
+            if part.unit_max_hp is not None:
+                part.max_hp = part.unit_max_hp * self.population_current
+                part.current_hp = min(part.current_hp, part.max_hp)
+                if part.max_hp <= 0:
+                    part.destroyed = True
+                    part.current_hp = 0.0
+        if self.population_current == 0:
+            self.dead = True
+        return removed
 
     def children_of(self, instance_id):
         return [part for part in self.parts.values() if part.parent_id == instance_id and not part.destroyed]
@@ -63,7 +106,12 @@ class AnatomyState:
             part.destroyed = True
             part.current_hp = 0.0
             lost.append(current)
-            stack.extend(child.id for child in self.children_of(current))
+            children = self.children_of(current)
+            if part.destruction_type == "cascade":
+                stack.extend(child.id for child in children)
+            elif part.destruction_type == "detach_children":
+                for child in children:
+                    child.parent_id = None
         if any(self.parts[key].instant_death_on_loss for key in lost):
             self.dead = True
         for group in self.vitality_groups:
@@ -121,6 +169,10 @@ class AnatomyState:
     def to_dict(self):
         return {"species_id": self.species_id, "species_hp_multiplier": self.species_hp_multiplier,
                 "base_max_hp": self.base_max_hp, "dead": self.dead,
+                "population_mode": self.population_mode,
+                "population_max": self.population_max,
+                "population_current": self.population_current,
+                "base_hp_per_member": self.base_hp_per_member,
                 "parts": {key: vars(part).copy() for key, part in self.parts.items()},
                 "injuries": self.injuries,
                 "vitality_groups": [{"name": g.name, "part_ids": list(g.part_ids),
@@ -143,4 +195,8 @@ class AnatomyState:
                        for g in data.get("vitality_groups", []))
         return cls(data["species_id"], parts, data.get("species_hp_multiplier", 1.0),
                    data.get("base_max_hp", 100.0), data.get("dead", False),
-                   data.get("injuries", {}), groups)
+                   data.get("injuries", {}), groups,
+                   data.get("population_mode", "single"),
+                   data.get("population_max", 1),
+                   data.get("population_current", 1),
+                   data.get("base_hp_per_member"))

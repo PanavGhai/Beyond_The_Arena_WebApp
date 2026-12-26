@@ -1,0 +1,7 @@
+object.type,"area_pattern"
+object.id,"definition.area_pattern.vertical_line"
+object.version,"1"
+
+area_pattern.name,"Vertical Line"
+area_pattern.shape,"vertical_line"
+area_pattern.length,"7"

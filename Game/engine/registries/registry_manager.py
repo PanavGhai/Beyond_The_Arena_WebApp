@@ -38,13 +38,23 @@ class RegistryManager:
             "skills": {},
             "facets": {},
             "values": {},
+            "traits": {},
             "arenas": {},
             "regions": {},
             "locations": {},
             "tiles": {},
+            "overlays": {},
+            "disasters": {},
+            "area_patterns": {},
             "body_parts": {},
             "species": {},
             "roles": {},
+            "items": {},
+            "wildlife": {},
+            "npc_templates": {},
+            "assignment_profiles": {},
+            "setup_pools": {},
+            "setup_phases": {},
         }
 
         # Definition IDs mapped to their file paths.
@@ -71,13 +81,23 @@ class RegistryManager:
             "skills": {},
             "facets": {},
             "values": {},
+            "traits": {},
             "arenas": {},
             "regions": {},
             "locations": {},
             "tiles": {},
+            "overlays": {},
+            "disasters": {},
+            "area_patterns": {},
             "body_parts": {},
             "species": {},
             "roles": {},
+            "items": {},
+            "wildlife": {},
+            "npc_templates": {},
+            "assignment_profiles": {},
+            "setup_pools": {},
+            "setup_phases": {},
         }
 
         self.definition_index.clear()
@@ -108,6 +128,12 @@ class RegistryManager:
         )
 
         self._load_registry_family(
+            "traits",
+            self.registry_root / "traits",
+            filename_filter="traits"
+        )
+
+        self._load_registry_family(
             "arenas",
             self.registry_root / "maps",
             filename_filter="arenas"
@@ -131,6 +157,24 @@ class RegistryManager:
             filename_filter="tiles"
         )
 
+        self._load_registry_family(
+            "overlays",
+            self.registry_root / "maps",
+            filename_filter="overlays"
+        )
+
+        self._load_registry_family(
+            "disasters",
+            self.registry_root / "disasters",
+            filename_filter="disasters"
+        )
+
+        self._load_registry_family(
+            "area_patterns",
+            self.registry_root / "area_patterns",
+            filename_filter="area_patterns"
+        )
+
         # Add anatomy registry families without changing existing loaders.
         self._load_registry_family(
             "body_parts",
@@ -150,6 +194,42 @@ class RegistryManager:
             filename_filter="roles"
         )
 
+        self._load_registry_family(
+            "items",
+            self.registry_root / "items",
+            filename_filter="items"
+        )
+
+        self._load_registry_family(
+            "wildlife",
+            self.registry_root / "entities",
+            filename_filter="wildlife"
+        )
+
+        self._load_registry_family(
+            "npc_templates",
+            self.registry_root / "entities",
+            filename_filter="npc_templates"
+        )
+
+        self._load_registry_family(
+            "assignment_profiles",
+            self.registry_root / "entities",
+            filename_filter="assignment_profiles"
+        )
+
+        self._load_registry_family(
+            "setup_pools",
+            self.registry_root / "setup",
+            filename_filter="pools"
+        )
+
+        self._load_registry_family(
+            "setup_phases",
+            self.registry_root / "setup",
+            filename_filter="phases"
+        )
+
 
     # ======================================
     # 3. DEFINITION INDEX
@@ -157,38 +237,39 @@ class RegistryManager:
 
     def _index_definitions(self):
         """
-        Index definitions by their object.id.
+        Index definitions and registered compendium entities by object.id.
 
         This means registry references do not
         need to contain physical file paths.
         """
 
-        if not self.definition_root.exists():
-            return
-
-        for file_path in self.definition_root.rglob("*.txt"):
-
-            try:
-                document = parse_file(file_path)
-
-            except Exception:
-                # Invalid definition files are not indexed.
+        compendium_root = self.project_root / "data" / "compendium" / "entities"
+        for content_root in (self.definition_root, compendium_root):
+            if not content_root.exists():
                 continue
+            for file_path in content_root.rglob("*.txt"):
 
-            definition_id = document.get("object.id")
+                try:
+                    document = parse_file(file_path)
 
-            if not definition_id:
-                continue
+                except Exception:
+                    # Invalid content files are not indexed.
+                    continue
 
-            if definition_id in self.definition_index:
-                raise ValueError(
-                    f"Duplicate definition ID: {definition_id}\n"
-                    f"Files:\n"
-                    f"{self.definition_index[definition_id]}\n"
-                    f"{file_path}"
-                )
+                definition_id = document.get("object.id")
 
-            self.definition_index[definition_id] = file_path
+                if not definition_id:
+                    continue
+
+                if definition_id in self.definition_index:
+                    raise ValueError(
+                        f"Duplicate definition ID: {definition_id}\n"
+                        f"Files:\n"
+                        f"{self.definition_index[definition_id]}\n"
+                        f"{file_path}"
+                    )
+
+                self.definition_index[definition_id] = file_path
 
 
     # ======================================

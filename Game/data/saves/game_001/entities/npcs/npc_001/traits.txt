@@ -1,0 +1,6 @@
+"object.type","saved_entity_data"
+"object.id","save.game_001.entity.game_001.npc.001.traits"
+"object.version","1"
+"save.entity.source_id","entity.game_001.npc.001"
+"save.entity.role","npcs"
+"save.entity.data_group","traits"

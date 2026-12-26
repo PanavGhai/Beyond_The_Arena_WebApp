@@ -223,7 +223,11 @@
                                 </span>
 
                                 <span class="summary-text">
+                                    {% if character.description|length > 80 %}
+                                    {{ character.description[:80] }}...
+                                    {% else %}
                                     {{ character.description or 'No description available.' }}
+                                    {% endif %}
                                 </span>
 
 
@@ -265,10 +269,12 @@
 
                                 {% for field in character.profile_fields %}
 
+                                {% if field.label != 'Role' %}
                                 <span>
                                     <small>{{ field.label }}</small>
                                     <b>{{ field.value }}</b>
                                 </span>
+                                {% endif %}
 
                                 {% endfor %}
 

@@ -12,6 +12,7 @@
 "entity.skills.miscellaneous","15"
 "entity.skills.throwing","8"
 "entity.skills.bashing","5"
+"entity.skills.crafting","8"
 "entity.skills.piercing","5"
 "entity.skills.slashing","5"
 "entity.skills.unarmed","5"

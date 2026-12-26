@@ -1,0 +1,8 @@
+object.type,"map_overlay"
+object.id,"definition.map.overlay.fire"
+object.version,"1"
+
+overlay.name,"Wildfire"
+overlay.color,"rgba(235, 75, 25, 0.42)"
+overlay.z_index,"30"
+overlay.image,"overlays/fire.svg"

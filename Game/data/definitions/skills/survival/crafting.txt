@@ -1,0 +1,11 @@
+object.type,"skill"
+object.id,"definition.skill.crafting"
+object.version,"1"
+
+skill.name,"Crafting"
+skill.description,"Measures the ability to make useful items from available materials."
+skill.category,"survival"
+skill.minimum,"1"
+skill.maximum,"20"
+skill.default,"5"
+skill.creation_maximum,"15"

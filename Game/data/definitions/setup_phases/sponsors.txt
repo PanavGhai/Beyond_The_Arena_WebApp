@@ -1,0 +1,6 @@
+"object.type","setup_phase"
+"object.id","definition.setup.phase.sponsors"
+"object.version","1"
+"phase.number","5"
+"phase.name","Sponsors"
+"phase.description","Create sponsors and initialize their gold budgets."

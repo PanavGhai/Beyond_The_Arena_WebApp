@@ -45,12 +45,13 @@ body {
 .map-cell:focus-visible { outline-offset: 1px; }
 .special-cell { box-shadow: inset 0 0 0 2px #f2d58a; }
 .special-marker {
+    position: relative; z-index: 100;
     display: grid; place-items: center; width: 100%; height: 100%;
     color: #fff3c7; font-size: clamp(8px, 1.2vw, 18px); font-weight: bold;
     text-shadow: 0 1px 4px #000;
 }
 .map-overlay-layer { position:absolute; inset:0; z-index:1; pointer-events:none; background-color:var(--overlay-color,transparent); background-position:center; background-size:cover; }
-.map-object { position:absolute; z-index:2; inset:0; display:grid; place-items:center; width:68%; height:68%; margin:auto; border:1px solid rgba(255,255,255,.62); border-radius:50%; background-color:var(--object-color); background-position:center; background-repeat:no-repeat; background-size:contain; color:#fff8dc; font-size:clamp(8px,1.1vw,16px); font-weight:700; text-shadow:0 1px 4px #000; box-shadow:0 1px 6px rgba(0,0,0,.44); pointer-events:none; }
+.map-object { position:absolute; z-index:100; inset:0; display:grid; place-items:center; width:68%; height:68%; margin:auto; border:1px solid rgba(255,255,255,.62); border-radius:50%; background-color:var(--object-color); background-position:center; background-repeat:no-repeat; background-size:contain; color:#fff8dc; font-size:clamp(8px,1.1vw,16px); font-weight:700; text-shadow:0 1px 4px #000; box-shadow:0 1px 6px rgba(0,0,0,.44); pointer-events:none; }
 .cell-info { position: sticky; top: 20px; min-height: 250px; }
 .inspector-eyebrow {
     margin: 0 0 10px; color: #9eb49f; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em;

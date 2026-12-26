@@ -1,0 +1,8 @@
+object.type,"area_pattern"
+object.id,"definition.area_pattern.random_cluster"
+object.version,"1"
+
+area_pattern.name,"Random Cluster"
+area_pattern.shape,"random_cluster"
+area_pattern.radius,"3"
+area_pattern.size,"12"

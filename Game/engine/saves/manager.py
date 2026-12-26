@@ -79,7 +79,7 @@ class GameSaveManager:
             normalized_files = []
             for index in sorted(files, key=int):
                 specification = files[index]
-                if not specification.get("path") or specification.get("kind") not in ("snapshot", "group", "empty"):
+                if not specification.get("path") or specification.get("kind") not in ("snapshot", "group", "empty", "map_knowledge"):
                     raise ValueError(f"Incomplete file layout {index} for role {role!r}.")
                 self._safe_relative(specification["path"].replace("{source_filename}", "snapshot.txt").replace("{source_stem}", "entity"), f"save layout file ({role})")
                 normalized_files.append(specification)
@@ -250,11 +250,12 @@ class GameSaveManager:
             raise ValueError("That save could not be found.")
         if not self.registries.get_definition("arenas", map_id):
             raise ValueError("Choose a registered arena.")
+        next_status = "setup_complete" if self.load_sectors(game_id) else "sector_setup"
         self._replace_save_tags(game_id, {
             "save.map.id": map_id,
             "save.map.seed": str(seed),
             "save.map.locked": "true" if locked else "false",
-            "save.status": "sector_setup",
+            "save.status": next_status,
             "save.updated_at": self._timestamp(),
         })
 
@@ -358,6 +359,27 @@ class GameSaveManager:
                         entities[entity_id] = self._entity_view(document, entity_id, path, saved=True)
         return sorted(entities.values(), key=lambda item: item["name"].casefold())
 
+    def available_role_entities(self, role):
+        """Return registered Compendium entities for a role without copying them."""
+        role = str(role or "").strip()
+        source_folder = self.role_folders.get(role)
+        if not source_folder:
+            return []
+        source_root = self.project_root / "data" / "compendium" / "entities" / source_folder
+        entities = []
+        if source_root.is_dir():
+            for path in sorted(source_root.glob("*.txt")):
+                try:
+                    document = parse_file(path)
+                except (OSError, ValueError, TagParserError):
+                    continue
+                if document.get("object.type") != "entity" or document.get("entity.role") != role:
+                    continue
+                entity_id = document.get("object.id", "")
+                if entity_id:
+                    entities.append(self._entity_view(document, entity_id, path))
+        return sorted(entities, key=lambda item: item["name"].casefold())
+
     @staticmethod
     def _entity_view(document, entity_id, path, saved=False):
         return {
@@ -441,6 +463,44 @@ class GameSaveManager:
                         for entry in source_document.entries
                         if entry.tag.startswith(source_prefix)
                     )
+                elif kind == "map_knowledge":
+                    save = self.load_save(game_id)
+                    arena = self.registries.get_definition("arenas", save["map_id"])
+                    if arena is None:
+                        raise ValueError(f"The selected arena could not be loaded: {save['map_id']}")
+                    rows = int(arena.get("arena.dimensions.height", arena.get("arena.generation.rows", "15")))
+                    columns = int(arena.get("arena.dimensions.width", arena.get("arena.generation.columns", "15")))
+                    if rows < 1 or columns < 1 or rows > 999 or columns > 999:
+                        raise ValueError("The selected arena has invalid dimensions for map knowledge.")
+                    location_ids = [entry.value for entry in arena.entries if entry.tag == "arena.location"]
+                    landmarks = []
+                    for definition_id in location_ids:
+                        location = self.registries.resolve_definition(definition_id)
+                        if location is None:
+                            raise ValueError(f"Arena location does not resolve: {definition_id}")
+                        coordinate = f"({location.get('location.position.row')}, {location.get('location.position.column')})"
+                        landmarks.append((definition_id, location.get("location.name", definition_id.rsplit(".", 1)[-1]), coordinate))
+                    records.extend([
+                        ("map.knowledge.map.id", save["map_id"]),
+                        ("map.knowledge.map.seed", save["map_seed"]),
+                        ("map.knowledge.rows", rows),
+                        ("map.knowledge.columns", columns),
+                        ("map.knowledge.initial_state", "landmarks_only"),
+                        ("map.knowledge.matrix.encoding", "row_bitstring"),
+                        ("map.knowledge.matrix.rows.count", rows),
+                    ])
+                    records.extend(
+                        (f"map.knowledge.matrix.row.{row:03d}", "0" * columns)
+                        for row in range(1, rows + 1)
+                    )
+                    records.append(("map.knowledge.landmarks.count", len(landmarks)))
+                    for number, (definition_id, name, coordinate) in enumerate(landmarks, 1):
+                        prefix = f"map.knowledge.landmark.{number:03d}"
+                        records.extend([
+                            (prefix + ".id", definition_id),
+                            (prefix + ".name", name),
+                            (prefix + ".coordinate", coordinate),
+                        ])
                 elif kind != "empty":
                     raise ValueError(f"Unknown save layout file kind: {kind}")
                 self._write_tags(destination, records)

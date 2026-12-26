@@ -1,0 +1,8 @@
+object.type,"registry"
+object.id,"registry.disasters"
+object.version,"1"
+
+disaster.wildfire,"definition.disaster.wildfire"
+disaster.flood,"definition.disaster.flood"
+disaster.poisonous_gas,"definition.disaster.poisonous_gas"
+disaster.animal_stampede,"definition.disaster.animal_stampede"

@@ -26,3 +26,15 @@ arena.location,"definition.map.location.cold_arena_51x51.weather_station"
 arena.location,"definition.map.location.cold_arena_51x51.ice_cave"
 arena.location,"definition.map.location.cold_arena_51x51.hot_spring"
 arena.location,"definition.map.location.cold_arena_51x51.frozen_bridge"
+
+# Map-local disaster occurrence chance is checked once per simulation turn.
+arena.disaster.chance,"0.05"
+# Only listed disasters enter this arena's relative-weight selection pool.
+arena.disaster,"definition.disaster.flood"
+arena.disaster.flood.weight,"3"
+arena.disaster,"definition.disaster.poisonous_gas"
+arena.disaster.poisonous_gas.weight,"1"
+arena.disaster,"definition.disaster.animal_stampede"
+arena.disaster.animal_stampede.weight,"2"
+"arena.setup.wildlife_pool","definition.setup.pool.wildlife.cold"
+"arena.setup.loot_pool","definition.setup.pool.loot.cold"

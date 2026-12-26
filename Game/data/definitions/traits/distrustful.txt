@@ -1,0 +1,8 @@
+"object.type","trait"
+"object.id","definition.trait.distrustful"
+"object.version","1"
+"trait.name","Distrustful"
+"trait.category","negative"
+"trait.description","Finds it difficult to rely on others."
+"trait.enabled","true"
+"personality.facet.trust.modifier","-15"

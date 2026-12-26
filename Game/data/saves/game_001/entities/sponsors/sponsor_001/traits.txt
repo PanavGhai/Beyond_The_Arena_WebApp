@@ -1,0 +1,5 @@
+"object.type","saved_entity_data"
+"object.version","1"
+"save.entity.role","sponsors"
+"object.id","save.game_001.sponsor_001.traits"
+"save.entity.data_group","traits"

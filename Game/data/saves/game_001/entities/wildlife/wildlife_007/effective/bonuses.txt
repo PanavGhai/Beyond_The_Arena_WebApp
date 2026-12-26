@@ -1,0 +1,6 @@
+"object.type","saved_entity_data"
+"object.id","save.game_001.entity.game_001.wildlife.007.effective.bonuses"
+"object.version","1"
+"save.entity.source_id","entity.game_001.wildlife.007"
+"save.entity.role","wildlife"
+"save.entity.data_group","effective.bonuses"

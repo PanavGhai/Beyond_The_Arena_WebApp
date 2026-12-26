@@ -41,3 +41,17 @@ arena.location,"definition.map.location.forest_arena_25x25.waterfall"
 arena.location,"definition.map.location.forest_arena_25x25.old_bridge"
 arena.location,"definition.map.location.forest_arena_25x25.shipwreck"
 arena.location,"definition.map.location.forest_arena_25x25.south_beach"
+
+# Map-local disaster occurrence chance is checked once per simulation turn.
+arena.disaster.chance,"0.05"
+# Only listed disasters enter this arena's relative-weight selection pool.
+arena.disaster,"definition.disaster.wildfire"
+arena.disaster.wildfire.weight,"4"
+arena.disaster,"definition.disaster.flood"
+arena.disaster.flood.weight,"3"
+arena.disaster,"definition.disaster.poisonous_gas"
+arena.disaster.poisonous_gas.weight,"2"
+arena.disaster,"definition.disaster.animal_stampede"
+arena.disaster.animal_stampede.weight,"2"
+"arena.setup.wildlife_pool","definition.setup.pool.wildlife.forest"
+"arena.setup.loot_pool","definition.setup.pool.loot.forest"

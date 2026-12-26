@@ -1,0 +1,8 @@
+"object.type","saved_entity_data"
+"object.id","save.game_001.entity.tributes.007.traits"
+"object.version","1"
+"save.entity.source_id","entity.tributes.007"
+"save.entity.data_group","traits"
+"entity.traits.count","2"
+"entity.traits.001.id","definition.trait.distrustful"
+"entity.traits.002.id","definition.trait.resourceful"

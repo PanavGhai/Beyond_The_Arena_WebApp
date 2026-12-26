@@ -1,0 +1,10 @@
+object.type,"personality_facet"
+object.id,"definition.personality.facet.impulsiveness"
+object.version,"1"
+
+facet.name,"Impulsiveness Propensity"
+facet.description,"Tendency to act quickly on urges or immediate circumstances without pausing to consider alternatives."
+facet.opposite,"thoughtlessness"
+facet.category,"personality"
+facet.minimum,"0"
+facet.maximum,"100"

@@ -1,0 +1,13 @@
+object.type,"map_overlay"
+object.id,"definition.map.overlay.beach"
+object.version,"1"
+
+overlay.name,"Beach"
+overlay.description,"A light shoreline wash and surf edge for use over beach terrain."
+overlay.category,"terrain"
+overlay.z_index,"10"
+overlay.image,"overlays/beach.svg"
+overlay.auto_place.mode,"map_border_ring"
+overlay.auto_place.border_type,"water"
+overlay.auto_place.tile,"open_water"
+overlay.auto_place.distance,"1"

@@ -28,6 +28,7 @@ entity.skills.gunmanship,15
 entity.skills.miscellaneous,15
 entity.skills.throwing,8
 entity.skills.bashing,5
+entity.skills.crafting,"8"
 entity.skills.piercing,5
 entity.skills.slashing,5
 entity.skills.unarmed,5
@@ -73,7 +74,6 @@ entity.personality.facets.singleminded,50
 entity.personality.facets.hopeful,58
 entity.personality.facets.curious,77
 entity.personality.facets.bashful,82
-entity.personality.facets.privacy,29
 entity.personality.facets.perfectionist,50
 entity.personality.facets.closeminded,64
 entity.personality.facets.tolerant,36
@@ -82,6 +82,7 @@ entity.personality.facets.swayed_by_emotions,91
 entity.personality.facets.altruism,9
 entity.personality.facets.dutifulness,84
 entity.personality.facets.thoughtlessness,50
+entity.personality.facets.impulsiveness,"50"
 entity.personality.facets.orderliness,66
 entity.personality.facets.trust,50
 entity.personality.facets.gregariousness,66

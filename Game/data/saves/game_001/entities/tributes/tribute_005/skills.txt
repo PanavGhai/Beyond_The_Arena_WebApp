@@ -7,6 +7,7 @@
 "entity.skills.acrobatics","9"
 "entity.skills.archery","6"
 "entity.skills.bashing","6"
+"entity.skills.crafting","8"
 "entity.skills.defense","5"
 "entity.skills.evasion","7"
 "entity.skills.firemaking","7"

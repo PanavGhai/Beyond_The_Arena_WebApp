@@ -2,5 +2,7 @@
 "object.id","save.game_001.entity.tribute.005.traits"
 "object.version","1"
 "save.entity.source_id","entity.tribute.005"
-"save.entity.role","tributes"
 "save.entity.data_group","traits"
+"entity.traits.count","2"
+"entity.traits.001.id","definition.trait.vengeful"
+"entity.traits.002.id","definition.trait.patient"

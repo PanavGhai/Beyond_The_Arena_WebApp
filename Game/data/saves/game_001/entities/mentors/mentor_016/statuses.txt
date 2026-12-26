@@ -1,0 +1,6 @@
+"object.type","saved_entity_data"
+"object.id","save.game_001.entity.mentor.016.statuses"
+"object.version","1"
+"save.entity.source_id","entity.mentor.016"
+"save.entity.role","mentors"
+"save.entity.data_group","statuses"

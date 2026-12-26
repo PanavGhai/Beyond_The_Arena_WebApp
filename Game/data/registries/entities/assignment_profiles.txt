@@ -1,0 +1,3 @@
+object.type,"registry"
+object.id,"registry.entities.assignment_profiles"
+object.version,"1"

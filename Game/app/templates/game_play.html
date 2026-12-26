@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ game.name }} · Game</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/game_sectors.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/game_play.css') }}">
+</head>
+<body>
+    <header class="site-header">
+        <a class="brand" href="{{ url_for('main.index') }}">BEYOND THE ARENA</a>
+        <nav aria-label="Main navigation"><a href="{{ url_for('main.index') }}">Home</a><a href="{{ url_for('main.compendium') }}">Compendium</a><a href="{{ url_for('main.arenas_page') }}">Arenas</a><a class="play-link active" href="{{ url_for('main.play') }}">Play</a></nav>
+    </header>
+    <main class="play-shell">
+        <aside class="tribute-inspector" aria-label="Selected Tribute details">
+            {% for tribute in tribute_lineup %}
+            <section class="tribute-detail" data-tribute-details data-tribute-id="{{ tribute.id }}" {% if not loop.first %}hidden{% endif %}>
+                <header class="tribute-detail-heading">
+                    {% if tribute.portrait_url %}<img src="{{ tribute.portrait_url }}" alt="">{% else %}<span class="portrait-placeholder large">{{ tribute.name[:1] }}</span>{% endif %}
+                    <div><p class="eyebrow">TRIBUTE · SECTOR {{ tribute.sector }}</p><h1>{{ tribute.name }}</h1>{% if tribute.nickname %}<p class="nickname">“{{ tribute.nickname }}”</p>{% endif %}</div>
+                </header>
+                <nav class="detail-tabs" aria-label="Tribute details">
+                    {% for tab in [('summary','Summary','▤'),('inventory','Inventory','▣'),('body','Body','♙'),('map','Map','⌖'),('skills','Skills','✦'),('values','Values','◆'),('facets','Facets','◉')] %}
+                    <button type="button" class="detail-tab{% if loop.first %} is-active{% endif %}" data-detail-tab="{{ tab[0] }}" aria-label="{{ tab[1] }}" aria-selected="{{ 'true' if loop.first else 'false' }}"><span class="tab-icon" aria-hidden="true">{{ tab[2] }}</span><span>{{ tab[1] }}</span></button>
+                    {% endfor %}
+                </nav>
+                <div class="detail-content">
+                    <section class="detail-pane summary-pane" data-detail-pane="summary">
+                        <div class="summary-health"><h2>Health & needs</h2><div class="summary-needs">
+                            <div class="hp-summary"><span>HP</span><b>{{ tribute.details.current_hp }} / {{ tribute.details.max_hp }}</b></div>
+                            <div class="hp-summary"><span>Stamina</span><b>{{ tribute.details.stamina_current }} / {{ tribute.details.stamina_max }}</b></div>
+                            <div class="hp-summary"><span>Hunger</span><b>{{ tribute.details.hunger_current }} / {{ tribute.details.hunger_max }}</b></div>
+                            <div class="hp-summary"><span>Thirst</span><b>{{ tribute.details.thirst_current }} / {{ tribute.details.thirst_max }}</b></div>
+                        </div></div>
+                        <div class="summary-sections">
+                            <section class="summary-section"><h2>Identity</h2><dl class="detail-list">{% for item in tribute.details.identity %}<div><dt>{{ item.label }}</dt><dd>{{ item.value }}</dd></div>{% endfor %}</dl></section>
+                            <section class="summary-section"><h2>Effective attributes</h2>
+                                {% if tribute.details.attributes %}<dl class="stat-list">{% for item in tribute.details.attributes %}<div><dt>{{ item.label }}</dt><dd>{{ item.value }}</dd></div>{% endfor %}</dl>{% else %}<p class="empty-note">No effective attributes recorded.</p>{% endif %}
+                            </section>
+                            <section class="summary-section"><h2>Bonuses</h2>{% if tribute.details.bonuses %}<dl class="detail-list">{% for item in tribute.details.bonuses %}<div><dt>{{ item.label }}</dt><dd>{{ item.value }}</dd></div>{% endfor %}</dl>{% else %}<p class="empty-note">None.</p>{% endif %}</section>
+                            <section class="summary-section"><h2>Traits</h2>{% if tribute.details.traits %}<ul class="tag-pills">{% for trait in tribute.details.traits %}<li>{{ trait }}</li>{% endfor %}</ul>{% else %}<p class="empty-note">None.</p>{% endif %}</section>
+                            {% if tribute.details.statuses %}<div class="summary-statuses" aria-label="Statuses and injuries">{% for item in tribute.details.statuses %}<span title="{{ item.label }}{% if item.value %}: {{ item.value }}{% endif %}">{{ item.label }}{% if item.value and item.value != 'true' %}: {{ item.value }}{% endif %}</span>{% endfor %}</div>{% endif %}
+                        </div>
+                    </section>
+                    <section class="detail-pane" data-detail-pane="skills" hidden>
+                        <h2>Skills</h2>
+                        {% if tribute.details.skills %}<dl class="stat-list">{% for item in tribute.details.skills %}<div><dt>{{ item.label }}</dt><dd>{{ item.value }}</dd></div>{% endfor %}</dl>{% else %}<p class="empty-note">No skills recorded.</p>{% endif %}
+                    </section>
+                    <section class="detail-pane" data-detail-pane="body" hidden>
+                        <h2>Body parts</h2>
+                        {% if tribute.details.body_views %}
+                        <div class="body-view-controls" role="group" aria-label="Body view">
+                            {% for view in tribute.details.body_views %}<button type="button" data-body-view="{{ view.id }}" aria-pressed="{{ 'true' if loop.first else 'false' }}" class="{% if loop.first %}is-active{% endif %}">{{ view.label }}</button>{% endfor %}
+                        </div>
+                        {% set external_body_view = tribute.details.body_views|selectattr('id', 'equalto', 'external')|first %}
+                        {% for view in tribute.details.body_views %}
+                        <div class="body-layout-grid is-{{ view.id }}" data-body-layout="{{ view.id }}" style="--body-columns:{{ view.columns }};--body-rows:{{ view.rows }}" {% if not loop.first %}hidden{% endif %}>
+                            {% if view.id != 'external' and external_body_view %}
+                            <div class="body-layout-grid-underlay" aria-hidden="true" style="--body-columns:{{ external_body_view.columns }};--body-rows:{{ external_body_view.rows }}">
+                                {% for underlay_row in external_body_view.grid %}{% for underlay_cell in underlay_row %}{% if not underlay_cell.covered %}<div class="body-layout-slot" style="grid-area:{{ underlay_cell.row }} / {{ underlay_cell.column }} / span {{ underlay_cell.row_span }} / span {{ underlay_cell.column_span }};">
+                                    {% if underlay_cell.part %}{% set underlay_part = underlay_cell.part %}<article class="body-part-card{% if underlay_part.vital %} is-vital{% endif %}">
+                                        <div class="body-part-heading"><b class="body-part-name">{{ underlay_part.name }}</b>{% if underlay_part.vital %}<small class="body-part-vital">VITAL</small>{% endif %}<small class="body-part-parent">Parent: {{ underlay_part.parent }}</small></div>
+                                        <div class="body-part-visual-stage"><div class="body-part-visual"><span class="body-part-hp-fill" style="height:{{ underlay_part.hp_percent }}%"></span>{% if underlay_part.image_url %}<img src="{{ underlay_part.image_url }}" alt="">{% endif %}</div></div>
+                                        <div class="body-part-footer"><small class="body-part-hp-label">HP {{ underlay_part.hp_current_text }} / {{ underlay_part.hp_max_text }}</small></div>
+                                    </article>{% endif %}
+                                </div>{% endif %}{% endfor %}{% endfor %}
+                            </div>
+                            {% endif %}
+                            {% for row in view.grid %}{% for cell in row %}{% if not cell.covered %}<div class="body-layout-slot{% if cell.row_span > 1 or cell.column_span > 1 %} is-spanned{% endif %}{% if view.id == 'alternate' and cell.part and cell.part.id == 'left_eye' %} is-eye-left{% elif view.id == 'alternate' and cell.part and cell.part.id == 'right_eye' %} is-eye-right{% endif %}" style="grid-area:{{ cell.row }} / {{ cell.column }} / span {{ cell.row_span }} / span {{ cell.column_span }};">
+                                {% if cell.part %}{% set part = cell.part %}<article class="body-part-card{% if part.vital %} is-vital{% endif %}">
+                                    <div class="body-part-heading"><b class="body-part-name">{{ part.name }}</b>{% if part.vital %}<small class="body-part-vital">VITAL</small>{% endif %}<small class="body-part-parent">Parent: {{ part.parent }}</small></div>
+                                    <div class="body-part-visual-stage"><div class="body-part-visual" role="meter" aria-label="{{ part.name }} HP" aria-valuemin="0" aria-valuemax="{{ part.hp_max }}" aria-valuenow="{{ part.hp_current }}" title="HP {{ part.hp_current_text }} / {{ part.hp_max_text }}"><span class="body-part-hp-fill" style="height:{{ part.hp_percent }}%"></span>{% if part.image_url %}<img src="{{ part.image_url }}" alt="" loading="lazy">{% endif %}</div></div>
+                                    <div class="body-part-footer"><small class="body-part-hp-label">HP {{ part.hp_current_text }} / {{ part.hp_max_text }}</small>
+                                    {% if cell.subparts %}<div class="body-subpart-pills">{% for subpart in cell.subparts %}<span title="{{ subpart.name }} · HP {{ subpart.hp_current_text }} / {{ subpart.hp_max_text }}">{{ subpart.layout_name }} {{ subpart.hp_current_text }}/{{ subpart.hp_max_text }}</span>{% endfor %}</div>{% endif %}
+                                    {% if part.injuries %}<div class="body-injury-pills">{% for injury in part.injuries %}<span>{{ injury }}</span>{% endfor %}</div>{% endif %}</div>
+                                </article>{% endif %}
+                            </div>{% endif %}{% endfor %}{% endfor %}
+                        </div>
+                        {% endfor %}
+                        {% elif tribute.details.anatomy %}<div class="body-part-list">{% for part in tribute.details.anatomy %}<article class="body-part-card{% if part.vital %} is-vital{% endif %}">
+                            <b class="body-part-name">{{ part.name }}</b>{% if part.vital %}<small class="body-part-vital">VITAL</small>{% endif %}<small class="body-part-parent">Parent: {{ part.parent }}</small>
+                            <div class="body-part-visual" role="meter" aria-label="{{ part.name }} HP" aria-valuemin="0" aria-valuemax="{{ part.hp_max }}" aria-valuenow="{{ part.hp_current }}" title="HP {{ part.hp_current_text }} / {{ part.hp_max_text }}"><span class="body-part-hp-fill" style="height:{{ part.hp_percent }}%"></span>{% if part.image_url %}<img src="{{ part.image_url }}" alt="" loading="lazy">{% endif %}</div>
+                            <small class="body-part-hp-label">HP {{ part.hp_current_text }} / {{ part.hp_max_text }}</small>
+                            {% if part.injuries %}<div class="body-injury-pills">{% for injury in part.injuries %}<span>{{ injury }}</span>{% endfor %}</div>{% endif %}
+                        </article>{% endfor %}</div>{% else %}<p class="empty-note">Anatomy could not be loaded for this species.</p>{% endif %}
+                    </section>
+                    <section class="detail-pane" data-detail-pane="inventory" hidden><h2>Inventory</h2>{% if tribute.details.inventory %}<ul class="tag-pills">{% for item in tribute.details.inventory %}<li>{{ item }}</li>{% endfor %}</ul>{% else %}<p class="empty-note">No inventory items recorded.</p>{% endif %}</section>
+                    <section class="detail-pane" data-detail-pane="map" hidden>
+                        <h2>Map</h2><p class="map-known-count">{{ tribute.details.known_tiles }} known tiles · {{ tribute.details.known_landmarks }} landmarks · {{ tribute.details.map_dimensions }}</p>
+                        <div class="knowledge-matrix" style="--knowledge-columns:{{ tribute.details.map_columns }}" aria-label="Known tile matrix">{% for row in tribute.details.map_matrix %}<div class="knowledge-row">{% for known in row %}<span class="knowledge-cell{% if known == '1' %} is-known{% endif %}" title="{{ 'Known' if known == '1' else 'Unknown' }}">{{ known }}</span>{% endfor %}</div>{% endfor %}</div>
+                        <h2>Known landmarks</h2>{% if tribute.details.landmarks %}<ul class="landmark-list">{% for item in tribute.details.landmarks %}<li><span>{{ item.name }}</span><small>{{ item.coordinate }}</small></li>{% endfor %}</ul>{% else %}<p class="empty-note">No landmarks recorded.</p>{% endif %}
+                    </section>
+                    <section class="detail-pane" data-detail-pane="values" hidden><h2>Personality values</h2><dl class="stat-list">{% for item in tribute.details['values'] %}<div><dt>{{ item.label }}{% if item.base != item.value %}<small>Base {{ item.base }}</small>{% endif %}</dt><dd>{{ item.value }}</dd></div>{% else %}<p class="empty-note">No values recorded.</p>{% endfor %}</dl></section>
+                    <section class="detail-pane" data-detail-pane="facets" hidden><h2>Personality facets</h2><dl class="stat-list">{% for item in tribute.details.facets %}<div><dt>{{ item.label }}{% if item.base != item.value %}<small>Base {{ item.base }}</small>{% endif %}</dt><dd>{{ item.value }}</dd></div>{% else %}<p class="empty-note">No facets recorded.</p>{% endfor %}</dl></section>
+                </div>
+            </section>
+            {% else %}<p class="empty-note">No Tributes are assigned to this save.</p>{% endfor %}
+        </aside>
+
+        <section class="play-map" aria-label="Current arena">
+            <div class="map-title"><b>{{ selected_map.name }}</b><span>Seed {{ selected_map.seed }} · {{ selected_map.rows }} × {{ selected_map.columns }}</span></div>
+            <div class="map-marker-legend" aria-label="Map markers"><i class="legend-loot"></i> Loot <i class="legend-npc"></i> NPC <i class="legend-wildlife"></i> Wildlife</div>
+            <div class="play-grid" style="--columns:{{ selected_map.grid_columns }};--rows:{{ selected_map.grid_rows }}" role="grid" aria-label="{{ selected_map.name }}">
+                {% for row in selected_map.grid %}{% for cell in row %}
+                {% set markers = (spawns|selectattr('coordinate','equalto',cell.coordinate)|list) + (loot|selectattr('coordinate','equalto',cell.coordinate)|list) %}
+                {% if cell.playable %}
+                <button type="button" class="play-cell" data-map-tile data-coordinate="{{ cell.coordinate }}" data-tile-actors='{{ cell.actors|tojson }}' data-terrain="{{ cell.terrain_name }}" data-biome="{{ cell.biome_name }}" data-region="{{ cell.region_name }}" data-region-type="{{ cell.region_type }}" data-location="{{ cell.location_name }}" data-elevation="{{ cell.elevation }}" data-movement="{{ cell.movement_difficulty }}" data-salvage="{{ cell.salvage_items|join(', ') }}" data-overlays="{{ cell.overlays|map(attribute='name')|join(', ') }}" data-description="{{ cell.special.description if cell.special else '' }}" aria-label="{{ cell.coordinate }}" style="--tile-color:{{ cell.terrain_color }};{% if cell.terrain_image_url %}background-image:url('{{ cell.terrain_image_url }}');{% endif %}" title="{{ cell.coordinate }}">
+                    {% for overlay in cell.overlays %}<span class="play-overlay-layer" aria-hidden="true" style="z-index:{{ overlay.z_index|default(1) }};transform:rotate({{ overlay.rotation|default(0) }}deg);{% if overlay.color %}--overlay-color:{{ overlay.color }};{% endif %}{% if overlay.image_url %}background-image:url('{{ overlay.image_url }}');{% endif %}"></span>{% endfor %}
+                    {% if cell.special %}<span class="location-marker">{{ cell.special.symbol }}</span>{% endif %}
+                    {% if markers|selectattr('kind','equalto','npc')|list %}<span class="tile-corner-marker is-npc" aria-label="NPC present"></span>{% endif %}
+                    {% if markers|selectattr('kind','equalto','wildlife')|list %}<span class="tile-corner-marker is-wildlife" aria-label="Wildlife present"></span>{% endif %}
+                    {% if markers|selectattr('kind','equalto','loot')|list %}<span class="tile-corner-marker is-loot" aria-label="Loot present"></span>{% endif %}
+                </button>
+                {% else %}<div class="play-cell is-border" title="{{ cell.coordinate }}" style="--tile-color:{{ cell.terrain_color }};{% if cell.terrain_image_url %}background-image:url('{{ cell.terrain_image_url }}');{% endif %}">{% for overlay in cell.overlays %}<span class="play-overlay-layer" aria-hidden="true" style="z-index:{{ overlay.z_index|default(1) }};transform:rotate({{ overlay.rotation|default(0) }}deg);{% if overlay.color %}--overlay-color:{{ overlay.color }};{% endif %}{% if overlay.image_url %}background-image:url('{{ overlay.image_url }}');{% endif %}"></span>{% endfor %}</div>{% endif %}
+                {% endfor %}{% endfor %}
+            </div>
+        </section>
+
+        <aside class="game-side-panel">
+            <section class="tile-inspector" aria-live="polite">
+                <h2 data-tile-name>Choose a tile</h2>
+                <dl class="tile-detail-list">
+                    <div><dt>Coordinate</dt><dd data-tile-coordinate>—</dd></div><div><dt>Biome</dt><dd data-tile-biome>—</dd></div>
+                    <div><dt>Region</dt><dd data-tile-region>—</dd></div><div><dt>Location</dt><dd data-tile-location>—</dd></div>
+                    <div><dt>Elevation</dt><dd data-tile-elevation>—</dd></div><div><dt>Movement difficulty</dt><dd data-tile-movement>—</dd></div>
+                </dl><div class="tile-overlay-pills tag-pills" data-tile-overlays hidden aria-label="Tile overlays"></div><p class="tile-description" data-tile-description></p><div class="tile-salvage-pills tag-pills" data-tile-salvage hidden aria-label="Salvageable items"></div>
+            </section>
+            <section class="activity-panel">
+                <header><p class="eyebrow">{{ game.name }} · DAY 1</p><h2>Game Screen</h2></header>
+                <div class="tile-actor-tray" data-tile-actor-tray aria-label="Actors on selected tile"><span class="actor-tray-empty">Select a tile to see who is there.</span></div>
+                <div class="game-output" id="gameActivityList" aria-live="polite"></div>
+                <a class="secondary-button" href="{{ url_for('main.game_sectors', game_id=game.id) }}">Setup details</a>
+            </section>
+        </aside>
+
+        {% set first_tribute_id = tribute_lineup[0].id if tribute_lineup else '' %}
+        <section class="initiative-bar" aria-label="Initiative order">
+            <div class="initiative-heading"><p class="eyebrow">INITIATIVE</p><span>{{ initiative|length }} actors</span></div>
+            <div class="initiative-track">
+                {% for actor in initiative %}
+                {% if actor.kind == 'tribute' %}<button type="button" class="initiative-actor is-tribute{% if actor.tribute_id == first_tribute_id %} is-selected{% endif %}" data-select-tribute="{{ actor.tribute_id }}" title="View {{ actor.name }}">
+                {% else %}<div class="initiative-actor{% if actor.kind == 'pending' %} is-pending{% endif %}" title="{{ actor.name }}">{% endif %}
+                    {% if actor.portrait_url %}<img src="{{ actor.portrait_url }}" alt="">{% else %}<span class="portrait-placeholder">{{ actor.name[:1] }}</span>{% endif %}
+                    <span class="initiative-name">{{ actor.name }}</span><small>{{ actor.kind|title }}{% if actor.sector %} · Sector {{ actor.sector }}{% elif actor.detail %} · {{ actor.detail }}{% endif %}</small>
+                {% if actor.kind == 'tribute' %}</button>{% else %}</div>{% endif %}
+                {% endfor %}
+            </div>
+            <button type="button" class="initiative-heading initiative-next-turn" aria-label="Next Turn">Next Turn</button>
+        </section>
+    </main>
+    <script src="{{ url_for('static', filename='js/game_play.js') }}" defer></script>
+</body>
+</html>

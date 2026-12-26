@@ -1,0 +1,17 @@
+object.type,"disaster"
+object.id,"definition.disaster.poisonous_gas"
+object.version,"1"
+
+disaster.name,"Poisonous Gas"
+disaster.description,"A poisonous cloud spreads across a cross-shaped area and lingers briefly."
+disaster.enabled,"true"
+disaster.area_pattern,"definition.area_pattern.cross"
+disaster.origin.terrain_type,"ground"
+
+disaster.effect.001.type,"tile_overlay"
+disaster.effect.001.overlay,"definition.map.overlay.poisonous_gas"
+disaster.effect.001.duration_turns,"2"
+disaster.effect.001.stack_policy,"refresh"
+disaster.effect.002.type,"occupant_damage"
+disaster.effect.002.amount,"12"
+disaster.effect.002.damage_type,"poison"

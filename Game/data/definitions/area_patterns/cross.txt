@@ -1,0 +1,7 @@
+object.type,"area_pattern"
+object.id,"definition.area_pattern.cross"
+object.version,"1"
+
+area_pattern.name,"Cross"
+area_pattern.shape,"cross"
+area_pattern.radius,"3"
